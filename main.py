@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Write the entry text to entry.txt.
 
-Revision 2: guard added so a multi-line or blank line can never pass
-the gate (1-280 chars, exactly one line, UTF-8).
+Revision 3: validation is factored into validate() so the gate rules
+(1-280 chars, exactly one non-blank line, UTF-8 encodable) are checked
+in one place before anything is written.
 """
 import os
 from pathlib import Path
@@ -12,11 +13,16 @@ TEXT = LINE + "\n"
 MAX_CHARS = 280
 
 
-def main() -> None:
-    if not (1 <= len(LINE) <= MAX_CHARS):
+def validate(line: str) -> None:
+    if not (1 <= len(line) <= MAX_CHARS):
         raise ValueError("entry length out of range")
-    if "\n" in LINE or not LINE.strip():
+    if "\n" in line or "\r" in line or not line.strip():
         raise ValueError("entry must be exactly one non-blank line")
+    line.encode("utf-8")
+
+
+def main() -> None:
+    validate(LINE)
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "entry.txt").write_bytes(TEXT.encode("utf-8"))
